@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radxa Files</title>
+  <link rel="stylesheet" href="/vendor/bulma-1.0.4.min.css">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container is-max-desktop site-header-inner">
+      <strong class="site-brand">Radxa Files</strong>
+      <span class="tag is-primary is-light">Локальное хранилище</span>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container is-max-desktop">
+      <div class="columns is-variable is-5">
+        <aside class="column is-4-tablet is-3-desktop" aria-label="Хранилище и операции">
+          <div class="box">
+            <div class="field">
+              <label class="label" for="volume">Хранилище</label>
+              <div class="control">
+                <div class="select is-fullwidth">
+                  <select id="volume"></select>
+                </div>
+              </div>
+            </div>
+            <p id="storage-capacity" class="help">Загрузка сведений о месте…</p>
+            <progress id="storage-progress" class="progress is-small is-primary mt-2" max="100" value="0" hidden></progress>
+            <button id="eject" class="button is-small is-light is-fullwidth mt-3" type="button" hidden>Безопасно отключить USB-том</button>
+            <p class="help mt-2">USB-накопители появятся здесь после подключения.</p>
+          </div>
+
+          <div class="box">
+            <h2 class="title is-6">Загрузить файлы</h2>
+            <form id="upload-form">
+              <div class="file is-fullwidth">
+                <label class="file-label">
+                  <input id="upload-file" class="file-input" type="file" multiple required>
+                  <span class="file-cta"><span class="file-label">Выбрать файлы</span></span>
+                </label>
+              </div>
+              <p id="selected-file" class="help selected-file">Файлы не выбраны</p>
+              <button class="button is-primary is-fullwidth mt-3" type="submit">Добавить в очередь</button>
+            </form>
+            <div id="upload-queue" class="upload-queue mt-3" aria-live="polite" hidden>
+              <div class="queue-toolbar">
+                <strong class="is-size-7">Очередь</strong>
+                <button id="queue-clear" class="button is-small is-text" type="button">Убрать завершённые</button>
+              </div>
+              <div id="queue-items"></div>
+            </div>
+
+            <hr>
+            <h2 class="title is-6">Создать папку</h2>
+            <form id="mkdir-form">
+              <div class="field">
+                <div class="control">
+                  <input id="directory-name" class="input" type="text" placeholder="Имя папки" required>
+                </div>
+              </div>
+              <button class="button is-light is-fullwidth" type="submit">Создать</button>
+            </form>
+          </div>
+        </aside>
+
+        <section class="column" aria-label="Файлы">
+          <div class="file-toolbar">
+            <div>
+              <p class="heading">Содержимое</p>
+              <h1 class="title is-4 mb-0">Файлы</h1>
+            </div>
+            <button id="refresh" class="button is-light" type="button">Обновить</button>
+          </div>
+
+          <nav class="pathbar" aria-label="Текущая папка">
+            <button id="up" class="button is-small is-light" type="button">↑ Вверх</button>
+            <div id="breadcrumbs" class="breadcrumb is-small mb-0" aria-label="Путь"></div>
+          </nav>
+
+          <div class="columns is-mobile is-variable is-2 file-controls">
+            <div class="column">
+              <input id="search" class="input" type="search" placeholder="Поиск в папке" aria-label="Поиск в папке">
+            </div>
+            <div class="column is-narrow">
+              <div class="select">
+                <select id="sort" aria-label="Сортировка">
+                  <option value="name">Имя А–Я</option>
+                  <option value="name-desc">Имя Я–А</option>
+                  <option value="newest">Сначала новые</option>
+                  <option value="oldest">Сначала старые</option>
+                  <option value="largest">Сначала большие</option>
+                  <option value="smallest">Сначала маленькие</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <p id="file-count" class="help mb-1"></p>
+          <p id="status" class="help status-line" role="status" aria-live="polite"></p>
+          <div class="panel file-panel">
+            <div id="files" role="list" aria-label="Файлы"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="preview-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="preview-title" hidden>
+    <div class="modal-background" data-close-preview></div>
+    <div class="modal-card preview-card">
+      <header class="modal-card-head">
+        <p id="preview-title" class="modal-card-title">Просмотр</p>
+        <button class="delete" type="button" aria-label="Закрыть" data-close-preview></button>
+      </header>
+      <section class="modal-card-body preview-body">
+        <img id="preview-image" alt="">
+        <p id="preview-error" class="has-text-danger" hidden></p>
+      </section>
+      <footer class="modal-card-foot preview-actions">
+        <span id="preview-size" class="has-text-grey is-size-7"></span>
+        <a id="preview-download" class="button is-primary" download>Скачать</a>
+        <button id="preview-delete" class="button is-light has-text-danger" type="button">Удалить</button>
+        <button class="button is-light" type="button" data-close-preview>Закрыть</button>
+      </footer>
+    </div>
+  </div>
+
+  <div id="move-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="move-title" hidden>
+    <div class="modal-background" data-close-move></div>
+    <div class="modal-card move-card">
+      <header class="modal-card-head">
+        <p id="move-title" class="modal-card-title">Переименовать или переместить</p>
+        <button class="delete" type="button" aria-label="Закрыть" data-close-move></button>
+      </header>
+      <section class="modal-card-body">
+        <div class="field">
+          <label class="label" for="move-name">Имя</label>
+          <input id="move-name" class="input" type="text" required>
+        </div>
+        <label class="label">Папка назначения</label>
+        <nav id="move-breadcrumbs" class="breadcrumb is-small" aria-label="Папка назначения"></nav>
+        <div id="move-folders" class="move-folders"></div>
+        <p class="help mt-2">Выберите папку и нажмите «Сохранить».</p>
+        <p id="move-error" class="help has-text-danger" role="alert" hidden></p>
+      </section>
+      <footer class="modal-card-foot">
+        <button id="move-save" class="button is-primary" type="button">Сохранить</button>
+        <button class="button is-light" type="button" data-close-move>Отмена</button>
+      </footer>
+    </div>
+  </div>
+</body>
+</html>

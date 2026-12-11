@@ -1,0 +1,14 @@
+[Unit]
+Description=Radxa Files web server
+Requires=radxa-files-ap.service
+After=radxa-files-ap.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/radxa-files-web
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

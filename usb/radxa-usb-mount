@@ -1,0 +1,82 @@
+#!/bin/bash
+set -euo pipefail
+
+base=/mnt/usb
+state=/run/radxa-usb-mount
+lock=/run/lock/radxa-usb-mount.lock
+action=${1:-}
+name=${2:-}
+
+if [[ ! $name =~ ^[a-zA-Z0-9_.-]+$ ]]; then
+    echo "Invalid block device name: $name" >&2
+    exit 2
+fi
+
+exec 9>"$lock"
+flock 9
+mkdir -p "$base" "$state"
+
+case "$action" in
+    start)
+        device=/dev/$name
+        if [[ ! -b $device ]]; then
+            echo "Block device disappeared: $device" >&2
+            exit 1
+        fi
+
+        # Also enforce this when the service is started manually.
+        properties=$(udevadm info --query=property --name="$device")
+        if ! grep -qx 'ID_BUS=usb' <<<"$properties" ||
+           ! grep -qx 'ID_FS_USAGE=filesystem' <<<"$properties"; then
+            echo "Not a USB filesystem: $device" >&2
+            exit 1
+        fi
+
+        if [[ -e $state/$name ]]; then
+            echo "Already assigned: $device" >&2
+            exit 1
+        fi
+
+        for ((slot=1; slot<=99; slot++)); do
+            target=$base/USB$slot
+            if findmnt --mountpoint "$target" --noheadings >/dev/null 2>&1; then
+                continue
+            fi
+            if [[ -e $target ]]; then
+                # Do not hide files written into an unmounted directory.
+                [[ -d $target ]] || continue
+                [[ -z $(ls -A "$target") ]] || continue
+            else
+                mkdir "$target"
+            fi
+
+            if mount -o rw,nosuid,nodev "$device" "$target"; then
+                printf '%s\n' "$target" >"$state/$name"
+                echo "Mounted $device on $target"
+                exit 0
+            fi
+            rmdir "$target" 2>/dev/null || true
+            exit 1
+        done
+        echo "No free USB mount slot" >&2
+        exit 1
+        ;;
+    stop)
+        [[ -f $state/$name ]] || exit 0
+        IFS= read -r target <"$state/$name"
+        if [[ ! $target =~ ^/mnt/usb/USB[1-9][0-9]*$ ]]; then
+            echo "Invalid saved mount point: $target" >&2
+            exit 1
+        fi
+        if findmnt --mountpoint "$target" --noheadings >/dev/null 2>&1; then
+            timeout 5 umount "$target" || umount -l "$target"
+        fi
+        rm -f "$state/$name"
+        rmdir "$target" 2>/dev/null || true
+        echo "Released $target"
+        ;;
+    *)
+        echo "Usage: $0 start|stop block-device-name" >&2
+        exit 2
+        ;;
+esac

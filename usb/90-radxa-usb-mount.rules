@@ -1,0 +1,2 @@
+# The filesystem may live on a partition or directly on the USB block device.
+ACTION=="add", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", TAG+="systemd", ENV{SYSTEMD_WANTS}+="radxa-usb-mount@%k.service"

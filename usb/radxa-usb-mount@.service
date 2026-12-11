@@ -1,0 +1,11 @@
+[Unit]
+Description=Mount USB filesystem on /mnt/usb (device %I)
+BindsTo=dev-%i.device
+After=dev-%i.device
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/radxa-usb-mount start %I
+ExecStop=/usr/local/libexec/radxa-usb-mount stop %I
+TimeoutStopSec=20s
